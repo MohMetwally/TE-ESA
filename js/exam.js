@@ -75,9 +75,9 @@ function build(seed) {
 let S = null, tick = null;
 const save = () => S && store.set(KEY, S);
 
-function start(name, cls) {
+function start(name, et, grp) {
   const seed = FIXED_SEED || newSeed();
-  S = { name, cls, seed, qs: build(seed), ans: {}, flag: {}, cur: 0, startedAt: Date.now(), done: false };
+  S = { name, et, grp, cls: `${et} · Group ${grp}`, seed, qs: build(seed), ans: {}, flag: {}, cur: 0, startedAt: Date.now(), done: false };
   save(); renderQ();
 }
 
@@ -97,12 +97,17 @@ function home() {
       <li>علّم 🚩 على السؤال اللي تبي ترجع له.</li>
       <li>لا تحدّث الصفحة إلا إذا اضطريت — إجاباتك محفوظة على الجهاز.</li></ul></div>
     <label class="f" for="nm">Your name · اسمك</label><input class="t" id="nm" autocomplete="name" placeholder="Full name">
-    <label class="f" for="cl">Class / ID · الشعبة أو الرقم <span style="font-weight:400;color:var(--muted)">(optional)</span></label><input class="t" id="cl" placeholder="e.g. E101-3">
+    <label class="f" for="et">ET ID · الرقم التدريبي</label><input class="t" id="et" inputmode="numeric" autocomplete="off" placeholder="e.g. 2601200123">
+    <label class="f" for="gr">Group · المجموعة</label><select class="t" id="gr"><option value="">— اختر —</option>${"ABCDEFGHIJKLM".split("").map(g => `<option>${g}</option>`).join("")}</select>
     <div class="err" id="er"></div>
     <div style="margin-top:14px"><button class="btn primary big" id="go">ابدأ الامتحان ▶ Start</button></div>
     ${last ? `<div class="actions"><button class="btn" id="lastR">📄 Last result: ${score(last).total}/40</button></div>` : ""}
   </div>`;
-  $("#go").onclick = () => { const n = $("#nm").value.trim(); if (n.length < 2) { $("#er").textContent = "اكتب اسمك أول · Please write your name."; $("#nm").focus(); return; } start(n, $("#cl").value.trim()); };
+  $("#go").onclick = () => { const n = $("#nm").value.trim(), et = $("#et").value.replace(/\s/g, ""), g = $("#gr").value;
+    if (n.length < 2) { $("#er").textContent = "اكتب اسمك · Please write your name."; $("#nm").focus(); return; }
+    if (!/^\d{3,}$/.test(et)) { $("#er").textContent = "اكتب الرقم التدريبي (أرقام بس) · Write your ET ID."; $("#et").focus(); return; }
+    if (!g) { $("#er").textContent = "اختر مجموعتك · Choose your group."; $("#gr").focus(); return; }
+    start(n, et, g); };
   const lr = $("#lastR"); if (lr) lr.onclick = () => { S = last; results(); };
 }
 function resume() {
@@ -170,7 +175,8 @@ function finish() { stopTimer(); S.done = true; S.endedAt = Date.now(); S.attemp
 function payload(st) {
   const r = score(st), n = st.qs.length;
   const unit = u => { const a = st.qs.map((q, i) => [q, i]).filter(([q]) => q.u === u); return `${a.filter(([q, i]) => st.ans[i] === q.ans).length}/${a.length}`; };
-  return { attemptId: st.attemptId, name: st.name, cls: st.cls || "", seed: st.seed, score: r.total, pct: Math.round(r.total / n * 100), vocab: r.V, grammar: r.G,
+  return { attemptId: st.attemptId, name: st.name, etid: st.et || "", group: st.grp || "", test: (typeof TEST_NAME !== "undefined" && TEST_NAME) || "ESA Units 1-3",
+    score: `${r.total} / ${n}`, pct: Math.round(r.total / n * 100) + "%", seed: st.seed, vocab: `${r.V} / 30`, grammar: `${r.G} / 10`,
     u1: unit(1), u2: unit(2), u3: unit(3), minutes: Math.max(1, Math.round((st.endedAt - st.startedAt) / 60000)),
     unanswered: st.qs.filter((q, i) => st.ans[i] === undefined).length,
     wrong: st.qs.filter((q, i) => st.ans[i] !== q.ans).map(q => q.n).join(", "),
@@ -213,7 +219,7 @@ function results(filter) {
   $("#nw").onclick = () => { const m = document.createElement("div"); m.className = "modal";
     m.innerHTML = `<div class="card"><h2>Start a new exam?</h2><p class="ar">${FIXED_SEED ? "هذا الرابط يعطي نفس الأسئلة." : "بتطلع لك أسئلة جديدة."} نتيجتك الحالية بتنمسح، صوّرها أول إذا تحتاجها.</p><div class="row"><button class="btn" id="mB">رجوع</button><button class="btn primary" id="mG">ابدأ</button></div></div>`;
     document.body.appendChild(m); m.querySelector("#mB").onclick = () => m.remove();
-    m.querySelector("#mG").onclick = () => { m.remove(); const nm = S.name, cl = S.cls; store.del(KEY); start(nm, cl); }; };
+    m.querySelector("#mG").onclick = () => { m.remove(); const a = [S.name, S.et, S.grp]; store.del(KEY); start(...a); }; };
   app.querySelectorAll(".chip").forEach(c => c.onclick = () => results(c.dataset.f));
   if (S.done && S.attemptId) send();
 }

@@ -101,3 +101,4 @@ table.br th{background:var(--blue)}
 .send.ok{color:var(--ok)} .send.bad{color:var(--bad)}
 .send .btn{font-size:14px;padding:4px 10px;margin-right:6px}
 @media print{.send{display:none}}
+select.t{width:100%;padding:12px;border:1.5px solid var(--ink);border-radius:12px;font:700 17px Nunito,sans-serif;background:#fff;color:var(--ink)}

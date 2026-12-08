@@ -33,14 +33,17 @@ The **exam code** on the result screen is the seed, so you can check which versi
 Settings → Pages → *Deploy from a branch* → `main` / `(root)` → Save. The exam will be at
 `https://mohmetwally.github.io/TE-ESA/`.
 
-## Send results to a Google Sheet
+## Send results to the "CE L4.Results" Google Sheet
 
-1. Open the Google Sheet → **Extensions → Apps Script**, paste `apps-script/Code.gs`, and save.
+Students type their **name, ET ID and group (A–M)** before they start. On submit, the result is written to the
+**Web Exams** tab of the sheet, in the same columns as *Form responses 1*
+(Timestamp, Name, ET ID, Group, Score `x / 40`, Percentage, Test = `ESA Units 1-3`), plus details:
+vocabulary, grammar, each unit, minutes, unanswered, wrong question numbers, all answers and an attempt ID.
+The **Group A–M** tabs read from both *Form responses 1* and *Web Exams*, so each result also appears in the student's group.
+
+One-time setup:
+1. In the sheet: **Extensions → Apps Script**, paste `apps-script/Code.gs`, and save.
 2. **Deploy → New deployment → Web app** — *Execute as:* **Me**, *Who has access:* **Anyone** → Deploy, and allow access.
-3. Copy the **Web app URL** and paste it into `js/config.js`:
-   ```js
-   const SHEET_URL = "https://script.google.com/macros/s/…/exec";
-   ```
-4. Commit. Every submitted exam adds a row to the **Exam Results** tab: time, name, class, exam code, score, vocabulary, grammar, each unit, minutes, unanswered, wrong question numbers and all answers.
+3. Copy the **Web app URL** into `js/config.js` (`SHEET_URL`). `TEST_NAME` sets the text in the *Test* column.
 
 The same attempt is never added twice. If the student is offline, the result page shows a **Resend** button.
