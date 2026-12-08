@@ -165,7 +165,27 @@ function score(st) {
   st.qs.forEach((q, i) => { const ok = st.ans[i] === q.ans; if (ok) { r.total++; r[q.part]++; r.u[q.u][0]++; } r.u[q.u][1]++; });
   return r;
 }
-function finish() { stopTimer(); S.done = true; S.endedAt = Date.now(); save(); results(); }
+function finish() { stopTimer(); S.done = true; S.endedAt = Date.now(); S.attemptId = S.attemptId || (S.seed + "-" + S.startedAt.toString(36)); S.sent = false; save(); results(); }
+/* ---------- send result to the teacher's Google Sheet ---------- */
+function payload(st) {
+  const r = score(st), n = st.qs.length;
+  const unit = u => { const a = st.qs.map((q, i) => [q, i]).filter(([q]) => q.u === u); return `${a.filter(([q, i]) => st.ans[i] === q.ans).length}/${a.length}`; };
+  return { attemptId: st.attemptId, name: st.name, cls: st.cls || "", seed: st.seed, score: r.total, pct: Math.round(r.total / n * 100), vocab: r.V, grammar: r.G,
+    u1: unit(1), u2: unit(2), u3: unit(3), minutes: Math.max(1, Math.round((st.endedAt - st.startedAt) / 60000)),
+    unanswered: st.qs.filter((q, i) => st.ans[i] === undefined).length,
+    wrong: st.qs.filter((q, i) => st.ans[i] !== q.ans).map(q => q.n).join(", "),
+    answers: st.qs.map((q, i) => `${q.n}:${st.ans[i] === undefined ? "-" : st.ans[i] === q.ans ? "✓" : "✗ " + st.ans[i]}`).join(" | ") };
+}
+function setSendStatus(t, cls) { const el = document.getElementById("sendSt"); if (el) { el.innerHTML = t; el.className = "send " + (cls || ""); } }
+function send() {
+  if (typeof SHEET_URL === "undefined" || !SHEET_URL || !S || !S.done) return;
+  if (S.sent) { setSendStatus("✅ نتيجتك وصلت للمعلّم · Result sent", "ok"); return; }
+  setSendStatus("⏳ جاري إرسال النتيجة للمعلّم…");
+  fetch(SHEET_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload(S)) })
+    .then(() => { S.sent = true; save(); setSendStatus("✅ نتيجتك وصلت للمعلّم · Result sent", "ok"); })
+    .catch(() => { setSendStatus(`⚠️ ما وصلت النتيجة — تأكد من الإنترنت <button class="btn" id="resend">🔁 أرسل مرة ثانية</button>`, "bad");
+      const b = document.getElementById("resend"); if (b) b.onclick = send; });
+}
 function results(filter) {
   stopTimer();
   const r = score(S), n = S.qs.length, pct = Math.round(r.total / n * 100);
@@ -180,7 +200,8 @@ function results(filter) {
         <tr><td><b>Vocabulary</b></td>${[1, 2, 3].map(u => { const a = S.qs.map((q, i) => [q, i]).filter(([q]) => q.u === u && q.part === "V"); return `<td>${a.filter(([q, i]) => S.ans[i] === q.ans).length}/${a.length}</td>`; }).join("")}<td><b>${r.V}/30</b></td></tr>
         <tr><td><b>Grammar</b></td>${[1, 2, 3].map(u => { const a = S.qs.map((q, i) => [q, i]).filter(([q]) => q.u === u && q.part === "G"); return `<td>${a.filter(([q, i]) => S.ans[i] === q.ans).length}/${a.length}</td>`; }).join("")}<td><b>${r.G}/10</b></td></tr></table>
       <div class="actions"><button class="btn" id="pr">🖨️ Print / save PDF</button><button class="btn primary" id="nw">🔁 New exam</button></div>
-      <p class="ar" style="font-size:13px;color:var(--muted)">صوّر هالصفحة أو اطبعها وسلّمها للمعلّم.</p></div>
+      <div id="sendSt" class="send"></div>
+      <p class="ar" style="font-size:13px;color:var(--muted)">${typeof SHEET_URL !== "undefined" && SHEET_URL ? "" : "صوّر هالصفحة أو اطبعها وسلّمها للمعلّم."}</p></div>
     <div class="card"><h2>Review · راجع إجاباتك</h2>
       <div class="filters">${[["all", "All"], ["wrong", "❌ Mistakes"], ["V", "Vocabulary"], ["G", "Grammar"]].map(([k, l]) => `<button class="chip ${f === k ? "on" : ""}" data-f="${k}">${l}</button>`).join("")}</div>
       ${list.length ? list.map(({ q, i, ok }) => `<div class="rv ${ok ? "ok" : "no"}"><span class="n">${q.n}</span>${q.img ? `<img src="${q.img}" alt="">` : ""}
@@ -194,6 +215,7 @@ function results(filter) {
     document.body.appendChild(m); m.querySelector("#mB").onclick = () => m.remove();
     m.querySelector("#mG").onclick = () => { m.remove(); const nm = S.name, cl = S.cls; store.del(KEY); start(nm, cl); }; };
   app.querySelectorAll(".chip").forEach(c => c.onclick = () => results(c.dataset.f));
+  if (S.done && S.attemptId) send();
 }
 window.addEventListener("beforeunload", save);
 home();

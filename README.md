@@ -32,3 +32,15 @@ The **exam code** on the result screen is the seed, so you can check which versi
 
 Settings → Pages → *Deploy from a branch* → `main` / `(root)` → Save. The exam will be at
 `https://mohmetwally.github.io/TE-ESA/`.
+
+## Send results to a Google Sheet
+
+1. Open the Google Sheet → **Extensions → Apps Script**, paste `apps-script/Code.gs`, and save.
+2. **Deploy → New deployment → Web app** — *Execute as:* **Me**, *Who has access:* **Anyone** → Deploy, and allow access.
+3. Copy the **Web app URL** and paste it into `js/config.js`:
+   ```js
+   const SHEET_URL = "https://script.google.com/macros/s/…/exec";
+   ```
+4. Commit. Every submitted exam adds a row to the **Exam Results** tab: time, name, class, exam code, score, vocabulary, grammar, each unit, minutes, unanswered, wrong question numbers and all answers.
+
+The same attempt is never added twice. If the student is offline, the result page shows a **Resend** button.

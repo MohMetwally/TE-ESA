@@ -96,3 +96,8 @@ table.br th{background:var(--blue)}
   .card{box-shadow:none;border:1px solid #bbb;break-inside:avoid}
   .rv{break-inside:avoid}
 }
+
+.send{font:600 15px Cairo,sans-serif;margin-top:10px;direction:rtl}
+.send.ok{color:var(--ok)} .send.bad{color:var(--bad)}
+.send .btn{font-size:14px;padding:4px 10px;margin-right:6px}
+@media print{.send{display:none}}
