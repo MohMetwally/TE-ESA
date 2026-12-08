@@ -4,11 +4,12 @@
  * from "Form responses 1" AND "Web Exams", so results appear in the student's group too.
  *
  * Setup (once):
- * 1) In the sheet: Extensions → Apps Script → paste this file → Save.
+ * 1) Go to script.google.com → New project (or, in the sheet: Extensions → Apps Script) → paste this file → Save.
  * 2) Deploy → New deployment → type "Web app"
  *      Execute as: Me      Who has access: Anyone
  * 3) Copy the Web app URL and paste it into js/config.js (SHEET_URL).
  */
+const SPREADSHEET_ID = "1-IL7NDmFXRPROMzZwpLWEB9WDjJMIBNEilo4YsBcYAo"; // CE L4.Results
 const SHEET_NAME = "Web Exams";
 const HEADERS = ["Timestamp", "Name", "ET ID", "Group", "Score", "Percentage", "Test",
   "Vocabulary /30", "Grammar /10", "Unit 1", "Unit 2", "Unit 3", "Time (min)",
@@ -19,7 +20,7 @@ function doPost(e) {
   lock.waitLock(20000);
   try {
     const d = JSON.parse(e.postData.contents);
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     let sh = ss.getSheetByName(SHEET_NAME);
     if (!sh) { sh = ss.insertSheet(SHEET_NAME); sh.appendRow(HEADERS); sh.setFrozenRows(1); }
     const last = sh.getLastRow();
